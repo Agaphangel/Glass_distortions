@@ -1,4 +1,3 @@
-[README.md](https://github.com/user-attachments/files/36620776/README.md)
 <div align="center">
 
 # GlassVision AI

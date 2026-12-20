@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GlassVision AI — оценка оптических искажений стекла</title>
+<meta name="description" content="Автоматизированная система оценки оптических искажений стекла и стеклопакетов с использованием компьютерного зрения. ГОСТ 33003-2014. Юрий Чесноков, 10 «Сф».">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg-aurora" aria-hidden="true"></div>
+<div class="bg-grain" aria-hidden="true"></div>
+
+<nav>
+  <div class="logo"><span class="logo-dot"></span>GlassVision AI</div>
+  <div class="nav-links" id="navLinks">
+    <button data-page="about" id="nav-about" class="active">О проекте</button>
+    <button data-page="analysis" id="nav-analysis">Анализ видео</button>
+    <button data-page="norms" id="nav-norms">Нормативы</button>
+  </div>
+  <button class="nav-burger" id="navToggle" aria-label="Меню">☰</button>
+</nav>
+
+<!-- ==================== О ПРОЕКТЕ (кратко) ==================== -->
+<main class="page active" id="page-about">
+  <section class="hero">
+    <span class="badge">Computer Vision · ГОСТ 33003-2014</span>
+    <h1>Автоматизированная оценка оптических искажений стекла и стеклопакетов</h1>
+    <p>Система заменяет взгляд оператора числовой метрикой: измеряет смещение рисунка контрольного экрана, наблюдаемого сквозь образец при повороте, и определяет <b>угол отсутствия искажений</b> с цифровым протоколом испытания.</p>
+    <div class="hero-actions">
+      <button class="cta" data-page="analysis">Перейти к анализу →</button>
+      <button class="btn" data-page="norms">Нормативные требования</button>
+    </div>
+    <div class="hero-author">Юрий Чесноков · 10 «Сф» · индивидуальный проект</div>
+  </section>
+
+  <!-- 1. ГОСТЫ -->
+  <h2 class="section-title">ГОСТы</h2>
+  <p class="section-sub">Все продуктовые стандарты ссылаются на единую методику — <b>ГОСТ 33003-2014</b>. Критерий приёмки зависит от вида продукции, марки и толщины.</p>
+  <div class="table-wrap reveal">
+    <table>
+      <thead><tr><th style="width:22%">Стандарт</th><th style="width:30%">Продукция</th><th style="width:18%">Экран</th><th>Требование</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">ГОСТ 111-2014</td><td>М0, М1 · толщина &lt; 3 мм</td><td>«Зебра»</td><td><span class="pill ok">угол ≥ 45°</span></td></tr>
+        <tr><td class="mono">ГОСТ 111-2014</td><td>М0, М1 · толщина ≥ 3 мм</td><td>«Зебра»</td><td><span class="pill ok">угол ≥ 50°</span></td></tr>
+        <tr><td class="mono">ГОСТ 111-2014</td><td>Марка М4</td><td>«Кирпичная стена»</td><td><span class="pill ok">угол ≥ 45°</span></td></tr>
+        <tr><td class="mono">ГОСТ 30826 / 24866</td><td>Триплекс и стеклопакеты</td><td>«Кирпичная стена»</td><td><span class="pill warn">нет искажений при угле ≤ 30°</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="mini-note">ГОСТ 30698-2014 (п. 5.1.1) — допустимость анизотропии закалённого стекла в составе триплекса и стеклопакетов.</p>
+
+  <!-- 2. МОДЕЛИ -->
+  <h2 class="section-title">Модели</h2>
+  <p class="section-sub">Геометрическое ядро работает автономно; нейросетевой модуль подключается через API как надстройка</p>
+  <div class="models-grid compact">
+    <article class="model-card reveal">
+      <div class="model-header"><h3>OpenCV-ядро</h3><span class="model-tag">основа</span></div>
+      <p class="model-desc">Плотное поле смещений рисунка, исключение локальных пороков, метрика RMS и поиск угла отсутствия искажений.</p>
+      <div class="specs">
+        <div class="spec-row"><span class="spec-label">Стек</span><span class="spec-value">Python · OpenCV · NumPy</span></div>
+        <div class="spec-row"><span class="spec-label">Реперы</span><span class="spec-value">Хаф · Ши-Томаси</span></div>
+        <div class="spec-row"><span class="spec-label">Поле</span><span class="spec-value">поток Фарнебака</span></div>
+        <div class="spec-row"><span class="spec-label">Метрика</span><span class="spec-value">RMS, px и мм</span></div>
+      </div>
+    </article>
+    <article class="model-card reveal">
+      <div class="model-header"><h3>YOLOv8n</h3><span class="model-tag tag-blue">детектор · опция</span></div>
+      <p class="model-desc">Быстрая локализация зон искажений и локальных пороков на кадрах видеопотока. Не заменяет геометрическую метрику.</p>
+      <div class="specs">
+        <div class="spec-row"><span class="spec-label">Параметры</span><span class="spec-value">~3.2 млн</span></div>
+        <div class="spec-row"><span class="spec-label">FLOPs</span><span class="spec-value">~8.7 G</span></div>
+        <div class="spec-row"><span class="spec-label">Вход</span><span class="spec-value">640 × 640</span></div>
+        <div class="spec-row"><span class="spec-label">Порог conf</span><span class="spec-value">0.5</span></div>
+      </div>
+    </article>
+    <article class="model-card reveal">
+      <div class="model-header"><h3>ResNet-50</h3><span class="model-tag tag-magenta">регрессор · опция</span></div>
+      <p class="model-desc">Оценка ракурса кадра без энкодера держателя. Голова sin θ / cos θ устраняет разрыв на границе 0°/360°.</p>
+      <div class="specs">
+        <div class="spec-row"><span class="spec-label">Параметры</span><span class="spec-value">~25.5 млн</span></div>
+        <div class="spec-row"><span class="spec-label">Слои</span><span class="spec-value">50 (49 conv + 1 fc)</span></div>
+        <div class="spec-row"><span class="spec-label">Вход</span><span class="spec-value">224 × 224 × 3</span></div>
+        <div class="spec-row"><span class="spec-label">Роль</span><span class="spec-value">вспомогательная</span></div>
+      </div>
+    </article>
+  </div>
+
+  <!-- 3. ОБ ИСКАЖЕНИЯХ -->
+  <h2 class="section-title">Об искажениях</h2>
+  <p class="section-sub">Оптическое искажение — отклонение волнового фронта света, прошедшего через стекло. Не каждое «странное пятно» является браком.</p>
+  <div class="split-2">
+    <div class="info-block reveal">
+      <h3>Что измеряется</h3>
+      <p>Геометрические искажения меняют <b>рисунок</b> контрольного экрана: линии искривляются, разрываются, размываются. Именно этот сдвиг измеряется метрикой RMS векторов смещения.</p>
+      <p>Допустимые оптические явления меняют только <b>цвет и яркость</b> — алгоритм их игнорирует.</p>
+      <div class="fml">RMS = √( (1/N) · Σ ‖uᵢ‖² )</div>
+    </div>
+    <div class="info-block reveal">
+      <h3>Классификация явлений</h3>
+      <ul class="verdict-list">
+        <li><span class="mark ok">✓</span><div><b>Полосы Брюстера</b><small>допускаются · п. 5.1.6.2 ГОСТ 24866</small></div></li>
+        <li><span class="mark ok">✓</span><div><b>Анизотропия</b><small>допускается · п. 5.1.1 ГОСТ 30698</small></div></li>
+        <li><span class="mark bad">✕</span><div><b>Кольца Ньютона</b><small>не допускаются · п. 9.21 ГОСТ 24866</small></div></li>
+        <li><span class="mark warn">◍</span><div><b>Локальные пороки</b><small>исключаются из RMS · п. 6.4 ГОСТ 33003</small></div></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 4. ПРИНЦИП РАБОТЫ -->
+  <h2 class="section-title">Принцип работы</h2>
+  <p class="section-sub">Запись поворота образца: перпендикулярно камере → наклон → перпендикулярно камере</p>
+  <div class="steps reveal">
+    <div class="step"><b>01</b><span>Видео поворота</span><small>образец от 90° к наклону и обратно</small></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>02</b><span>Эталонный кадр</span><small>перпендикулярно камере, θ = 90°</small></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>03</b><span>Поле смещений</span><small>сопоставление каждого кадра с эталоном</small></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>04</b><span>RMS + маска</span><small>локальные пороки &lt; 5 % исключаются</small></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>05</b><span>Угол и протокол</span><small>пересечение с порогом τ → вердикт</small></div>
+  </div>
+  <p class="mini-note">Возврат в перпендикулярное положение в конце записи служит контролем повторяемости: метрика должна вернуться к нулю.</p>
+
+  <!-- 5. ПРИЧИНЫ И ПОСЛЕДСТВИЯ -->
+  <h2 class="section-title">Причины и последствия искажений</h2>
+  <p class="section-sub">У каждой физической причины — своя сигнатура в поле смещений и своё последствие для изделия</p>
+  <div class="table-wrap reveal">
+    <table>
+      <thead><tr><th style="width:22%">Причина</th><th style="width:34%">Проявление на экране</th><th>Последствие</th></tr></thead>
+      <tbody>
+        <tr><td><b>Клиновидность</b><br><small>неоднородность толщины</small></td><td>Линейный сдвиг полос, растущий к краю образца</td><td>Смещение изображения предметов, жалобы на «кривое» стекло</td></tr>
+        <tr><td><b>Волнистость</b><br><small>дефекты формования</small></td><td>Плавные периодические отклонения линий растра</td><td>«Плывущая» картинка при движении, снижение марки стекла</td></tr>
+        <tr><td><b>Линзообразование</b><br><small>прогиб стёкол в стеклопакете</small></td><td>Радиальное пятно смещений в центре пакета</td><td>Оптическая сила паразитной линзы, искажение обзора</td></tr>
+        <tr><td><b>Остаточные напряжения</b><br><small>анизотропия закалки</small></td><td>Цветные «леопардовые пятна» без сдвига линий</td><td>Не брак: допустимое явление, но требует отличения от дефекта</td></tr>
+        <tr><td><b>Контакт стёкол</b><br><small>кольца Ньютона</small></td><td>Концентрические интерференционные кольца</td><td>Брак стеклопакета независимо от угла — нарушение герметичности камеры</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 6. ПОЧЕМУ ЛУЧШЕ РУЧНОГО -->
+  <h2 class="section-title">Почему это лучше ручного метода</h2>
+  <p class="section-sub">Нормативная методика сохраняется — меняется объективность её исполнения</p>
+  <div class="table-wrap reveal">
+    <table>
+      <thead><tr><th style="width:26%">Критерий</th><th style="width:37%">Ручной контроль</th><th>GlassVision AI</th></tr></thead>
+      <tbody>
+        <tr><td>Измерение угла</td><td>Субъективно, погрешность ≈ 5°</td><td><span class="pill ok">Числовая метрика RMS</span></td></tr>
+        <tr><td>Повторяемость</td><td>Зависит от зрения и усталости оператора</td><td><span class="pill ok">Один кадр → один ответ</span></td></tr>
+        <tr><td>Разграничение явлений</td><td>Визуально, риск спутать с браком</td><td><span class="pill ok">Геометрия против цвета</span></td></tr>
+        <tr><td>Документирование</td><td>Нет цифрового следа</td><td><span class="pill ok">Протокол JSON + CSV + кадры</span></td></tr>
+        <tr><td>Интеграция в СМК</td><td>Практически невозможна</td><td><span class="pill ok">Открытый формат, API</span></td></tr>
+        <tr><td>Стоимость внедрения</td><td>Минимальная, но высокая трудоёмкость</td><td><span class="pill ok">Камера + обычный ПК</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note">
+    Промышленные инспекции флоат-линий (ISRA VISION, Dr. Schenk) ищут локальные дефекты поверхности, но не измеряют угол по ГОСТ 33003 и не проверяют готовые стеклопакеты. Проект закрывает именно эту нишу — входной и приёмо-сдаточный контроль на малых и средних предприятиях.
+  </div>
+</main>
+
+<!-- ==================== АНАЛИЗ ВИДЕО ==================== -->
+<main class="page" id="page-analysis">
+  <div class="page-head">
+    <span class="badge">Потоковая обработка · сетка 36 000 кадров</span>
+    <h2 class="section-title">Анализ видеозаписи поворота образца</h2>
+    <p class="section-sub">Поворот: <b>перпендикулярно камере (90°) → максимальный наклон θ<sub>min</sub> → перпендикулярно камере (90°)</b>. Эталон — первый перпендикулярный кадр; возврат в конце служит контролем повторяемости.</p>
+  </div>
+
+  <div class="workspace">
+    <section class="panel fixed">
+      <h2>🎬 Исходная запись</h2>
+      <div class="panel-scroll">
+        <div class="upload-zone" id="uploadZone" role="button" tabindex="0">
+          <div class="icon">📤</div>
+          <p><strong>Перетащите видео сюда или нажмите для выбора</strong></p>
+          <p>MP4 · WebM · MOV</p>
+          <input type="file" id="fileInput" accept="video/*" hidden>
+        </div>
+        <div class="preview-box" id="previewBox"><video class="video-preview" id="videoPreview" controls muted playsinline></video></div>
+
+        <div class="profile-box">
+          <div class="profile-head"><b>Профиль поворота</b><span class="mono-note" id="profileLabel">90° → 15° → 90°</span></div>
+          <div class="profile-holder" id="profileChart"></div>
+        </div>
+
+        <div class="readout">
+          <div class="ro-item"><b>36 000</b><span>кадров сетки</span></div>
+          <div class="ro-item"><b id="grActual">—</b><span>будет обработано</span></div>
+          <div class="ro-item"><b>192×120</b><span>растр потока</span></div>
+        </div>
+
+        <div class="params">
+          <div class="params-head"><b>⚙ Параметры образца и испытания</b>
+            <span class="params-btns">
+              <button class="mini-btn" id="btnRandom">🎲 Случайный</button>
+              <button class="mini-btn" id="btnDefaults">↺ Сброс</button>
+            </span>
+          </div>
+
+          <div class="pgrid">
+            <div class="ctl"><div class="ctl-row"><label for="pThetaMin">Минимальный угол θ<sub>min</sub></label><span class="val" data-out="thetaMin">15°</span></div><input id="pThetaMin" type="range" data-bind="thetaMin" min="5" max="85" step="1" value="15"></div>
+            <div class="ctl"><div class="ctl-row"><label for="pWedge">Клиновидность</label><span class="val" data-out="wedge">18 %</span></div><input id="pWedge" type="range" data-bind="wedge" min="0" max="60" step="1" value="18"></div>
+            <div class="ctl"><div class="ctl-row"><label for="pWave">Волнистость</label><span class="val" data-out="wave">15 %</span></div><input id="pWave" type="range" data-bind="wave" min="0" max="60" step="1" value="15"></div>
+            <div class="ctl"><div class="ctl-row"><label for="pLens">Линзообразование</label><span class="val" data-out="lens">22 %</span></div><input id="pLens" type="range" data-bind="lens" min="0" max="60" step="1" value="22"></div>
+            <div class="ctl"><div class="ctl-row"><label for="pFreq">Частота волнистости</label><span class="val" data-out="freq">3.0</span></div><input id="pFreq" type="range" data-bind="freq" min="0.5" max="9" step="0.1" value="3"></div>
+            <div class="ctl"><div class="ctl-row"><label for="pLux">Освещённость</label><span class="val" data-out="lux">1000 лк</span></div><input id="pLux" type="range" data-bind="lux" min="150" max="2000" step="10" value="1000"></div>
+            <div class="ctl"><div class="ctl-row"><label for="pTau">Порог видимости τ</label><span class="val" data-out="tau">2.0 px</span></div><input id="pTau" type="range" data-bind="tau" min="0.5" max="6" step="0.1" value="2"></div>
+            <div class="ctl"><div class="ctl-row"><label for="pArea">Площадь порока</label><span class="val" data-out="bubbleArea">1.2 %</span></div><input id="pArea" type="range" data-bind="bubbleArea" min="0.2" max="8" step="0.1" value="1.2"></div>
+          </div>
+
+          <div class="switches">
+            <button class="switch" data-toggle="bubble" aria-pressed="true">Локальный порок (пузырь)<i></i></button>
+            <button class="switch" data-toggle="mask" aria-pressed="true">Маска пороков · п. 6.4<i></i></button>
+          </div>
+
+          <div class="field full">
+            <label for="analysisProduct">Вид продукции и критерий ГОСТ</label>
+            <select id="analysisProduct">
+              <option value="m0thin">М0, М1 · толщина &lt; 3 мм · «зебра» · ≥ 45°</option>
+              <option value="m0thick">М0, М1 · толщина ≥ 3 мм · «зебра» · ≥ 50°</option>
+              <option value="m4">М4 · «кирпичная стена» · ≥ 45°</option>
+              <option value="triplex">Триплекс / стеклопакет · «стена» · нет искажений при ≤ 30°</option>
+            </select>
+          </div>
+          <p class="hint">Параметры применяются сразу и используются при генерации модельной записи. Для загруженного видео действуют θ<sub>min</sub>, τ, вид продукции и маска пороков.</p>
+        </div>
+
+        <div class="controls">
+          <button class="btn btn-primary" id="analyzeBtn" disabled>▶ Запустить анализ</button>
+          <button class="btn" id="synthBtn">⚙ Модельная запись</button>
+          <button class="btn btn-danger" id="cancelBtn" hidden>■ Отменить</button>
+          <button class="btn" id="resetBtn" disabled>✕ Сбросить</button>
+        </div>
+
+        <div class="progress-wrap" id="progressWrap">
+          <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+          <div class="progress-text" id="progressText">Подготовка…</div>
+          <div class="progress-stats"><span id="pFrames">0 / 0</span><span id="pSpeed">— кадр/с</span><span id="pEta">—</span></div>
+        </div>
+
+        <div class="api-box">
+          <div class="api-head"><b>🔌 Связь с сервером моделей</b><span class="api-status" id="apiStatus">локальный режим</span></div>
+          <p class="hint">Необязательный модуль YOLOv8n + ResNet-50. Без сервера анализ идёт локально по геометрической метрике — результаты настоящие.</p>
+          <div class="api-row">
+            <select id="apiMode">
+              <option value="local">Локально · геометрическая метрика RMS</option>
+              <option value="server">Сервер моделей · API</option>
+            </select>
+            <input type="text" id="apiUrl" value="http://127.0.0.1:8000" spellcheck="false" aria-label="Адрес API">
+            <button class="btn" id="apiCheck">Проверить связь</button>
+          </div>
+        </div>
+
+        <div class="frame-strip" id="frameStrip"></div>
+      </div>
+    </section>
+
+    <section class="panel fixed">
+      <h2>📊 Результаты испытания</h2>
+      <div class="panel-scroll">
+        <div class="results" id="results">
+          <div class="result-empty">
+            Загрузите видео и нажмите «Запустить анализ» — либо сгенерируйте модельную запись.<br>
+            Система построит RMS(θ) для прямого и обратного хода поворота и определит <b>угол отсутствия искажений</b>.
+          </div>
+        </div>
+
+        <div class="chart-box" id="analysisChartBox" hidden>
+          <div class="chart-head"><b>RMS(θ) · прямой и обратный ход</b><span class="chart-note">до 360 точек на серию</span></div>
+          <div class="chart-holder" id="analysisChart"></div>
+          <div class="legend">
+            <span class="lg"><s style="background:#2ee6a6"></s>средняя</span>
+            <span class="lg"><s style="background:#22a7f0"></s>туда 90°→θmin</span>
+            <span class="lg"><s style="background:#ff3d8b"></s>обратно θmin→90°</span>
+            <span class="lg"><s style="background:#ffb020"></s>порог τ</span>
+            <span class="lg"><s style="background:#a8e63a"></s>норматив</span>
+          </div>
+        </div>
+
+        <div class="controls" id="exportRow" hidden>
+          <button class="btn" id="exportJson">⬇ Протокол JSON</button>
+          <button class="btn" id="exportCsv">⬇ Таблица CSV</button>
+          <select id="tableFilter" class="inline-select" aria-label="Фильтр таблицы">
+            <option value="all">Все кадры</option><option value="bad">Только искажения</option><option value="ok">Только чистые</option>
+          </select>
+        </div>
+
+        <div class="vtable" id="vtable" hidden>
+          <div class="vt-head"><span>Кадр</span><span>θ, °</span><span>RMS, px</span><span>RMS, мм</span><span>Блоков</span><span>Искл.</span><span>Состояние</span></div>
+          <div class="vt-body" id="vtBody"><div class="vt-spacer" id="vtSpacer"></div><div class="vt-rows" id="vtRows"></div></div>
+          <div class="vt-foot"><span id="vtInfo">—</span><span class="chart-note">виртуальная таблица</span></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ==================== НОРМАТИВЫ ==================== -->
+<main class="page" id="page-norms">
+  <div class="page-head">
+    <span class="badge">Нормативная база · методика контроля</span>
+    <h2 class="section-title">Методика ГОСТ 33003-2014</h2>
+    <p class="section-sub">Осмотр контрольного экрана сквозь образец при его повороте и измерение угла отсутствия искажений</p>
+  </div>
+
+  <div class="definition">
+    <h3>Определение угла · п. 3.3</h3>
+    <div class="def-grid">
+      <svg viewBox="0 0 380 220" role="img" aria-label="Схема отсчёта угла между плоскостью образца и плоскостью экрана">
+        <line x1="30" y1="170" x2="350" y2="170" stroke="#2ee6a6" stroke-width="2"/>
+        <text x="350" y="192" text-anchor="end" font-family="monospace" font-size="11" fill="#8fb6c2">плоскость экрана</text>
+        <line x1="150" y1="170" x2="286" y2="52" stroke="#22a7f0" stroke-width="3"/>
+        <text x="292" y="48" font-family="monospace" font-size="11" fill="#7fffd4">образец</text>
+        <path d="M210 170 A 60 60 0 0 0 191 133" fill="none" stroke="#ffb020" stroke-width="2"/>
+        <text x="216" y="150" font-family="monospace" font-size="14" fill="#ffb020">θ</text>
+        <circle cx="150" cy="170" r="4" fill="#ff3d8b"/>
+        <text x="30" y="34" font-family="monospace" font-size="11" fill="#8fb6c2">θ = 90° — образец перпендикулярно камере</text>
+        <text x="30" y="54" font-family="monospace" font-size="11" fill="#8fb6c2">путь луча в стекле растёт как 1/sin θ</text>
+        <text x="30" y="74" font-family="monospace" font-size="11" fill="#a8e63a">рисунок чист при θ ≥ θ*</text>
+      </svg>
+      <div>
+        <p><b>Угол отсутствия искажений</b> — максимальный угол просмотра (от 0° до 90° между плоскостью образца и экраном), при котором не видны искривления, разрывы, размытость или неровные края рисунка.</p>
+        <p>Локальные искажения, вызванные пороками стекла (пузыри, включения), при оценке не учитываются — <b>п. 6.4 ГОСТ 33003</b>.</p>
+        <p>В системе поворот выполняется от перпендикулярного положения к наклону и обратно; возврат в перпендикулярное положение контролирует повторяемость измерения.</p>
+      </div>
+    </div>
+    <div class="screens">
+      <div class="screen-item">
+        <b style="color:var(--green-soft)">Экран «зебра»</b>
+        <span>Чередующиеся чёрно-белые полосы шириной (25 ± 1) мм под углом (45 ± 1)°</span>
+        <span class="lux">Освещённость ≥ 1000 лк</span>
+      </div>
+      <div class="screen-item">
+        <b style="color:var(--amber)">Экран «кирпичная стена»</b>
+        <span>Чёрные контуры прямоугольников 250 × 65 мм, зазор 10 мм, толщина линии 3 мм</span>
+        <span class="lux">Освещённость 400–500 лк</span>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="section-title">Нормативные требования</h2>
+  <p class="section-sub">п. 3.2 · критерий приёмки параметризуется видом продукции</p>
+  <div class="table-wrap reveal">
+    <table>
+      <thead><tr><th>Стандарт</th><th>Вид продукции</th><th>Тип экрана</th><th>Нормативное требование</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">ГОСТ 111-2014</td><td>Листовое стекло М0, М1 (толщ. &lt; 3 мм)</td><td>«Зебра»</td><td><span class="pill ok">Угол отсутствия искажений ≥ 45°</span></td></tr>
+        <tr><td class="mono">ГОСТ 111-2014</td><td>Листовое стекло М0, М1 (толщ. ≥ 3 мм)</td><td>«Зебра»</td><td><span class="pill ok">Угол отсутствия искажений ≥ 50°</span></td></tr>
+        <tr><td class="mono">ГОСТ 111-2014</td><td>Листовое стекло М4</td><td>«Кирпичная стена»</td><td><span class="pill ok">Угол отсутствия искажений ≥ 45°</span></td></tr>
+        <tr><td class="mono">ГОСТ 30826-2014<br>ГОСТ 24866-2014</td><td>Многослойное стекло и стеклопакеты</td><td>«Кирпичная стена»</td><td><span class="pill warn">Искажения не допускаются при угле ≤ 30°</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="section-title">Алгоритмические основы</h2>
+  <p class="section-sub">п. 3.5 · методы компьютерного зрения, привязанные к типу экрана</p>
+  <div class="cards tight">
+    <article class="card reveal"><div class="card-icon" style="color:var(--green-soft)">╱</div>
+      <h3>Преобразование Хафа</h3><p>Детекция прямых линий «зебры» и оценка их кривизны.</p>
+      <div class="fml">ρ = x·cos θ + y·sin θ</div></article>
+    <article class="card reveal"><div class="card-icon" style="color:var(--amber)">⌗</div>
+      <h3>Харрис / Ши-Томаси</h3><p>Отслеживание смещения углов прямоугольников «кирпичной стены».</p>
+      <div class="fml">R = det M − k·trace²M</div></article>
+    <article class="card reveal"><div class="card-icon" style="color:var(--blue)">⇢</div>
+      <h3>Поток Фарнебака</h3><p>Плотная карта векторов смещения между эталоном и кадром через стекло.</p>
+      <div class="fml">u(x, y) — поле смещений</div></article>
+    <article class="card reveal"><div class="card-icon" style="color:var(--magenta)">√</div>
+      <h3>Метрика RMS</h3><p>Среднеквадратичное смещение. Локальные пороки площадью &lt; 5 % кадра исключаются.</p>
+      <div class="fml">RMS = √( (1/N) · Σ ‖uᵢ‖² )</div></article>
+  </div>
+
+  <div class="note">
+    <b>Принятые допущения проекта.</b> Порог видимости τ = 2.0 px эталонного растра (0.72 px/мм, ≈ 2.8 мм) и граница «локального» порока 5 % кадра — инженерные допущения, подлежащие калибровке по эталонным образцам. Пункт 6.4 ГОСТ 33003 требует не учитывать локальные пороки, но не задаёт числовых порогов.
+  </div>
+</main>
+
+<footer>GlassVision AI · ГОСТ 33003-2014 · Computer Vision · Юрий Чесноков, 10 «Сф»</footer>
+<div class="toasts" id="toasts"></div>
+<script src="script.js"></script>
+</body>
+</html>
