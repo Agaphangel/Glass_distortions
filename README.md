@@ -12,8 +12,6 @@ using computer vision**
 ![GOST](https://img.shields.io/badge/GOST-33003--2014-7fffd4?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-2ee6a6?style=flat-square)
 
-*Individual research project · Yuri Chesnokov · Grade 10 SF*
-
 </div>
 
 ---
